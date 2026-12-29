@@ -1027,10 +1027,7 @@ class AwsSystemsManagerConnector(BaseConnector):
         elif action_id == "list_documents":
             ret_val = self._handle_list_documents(param)
 
-        elif action_id == "execute_program":
-            ret_val = self._handle_send_command(param)
-
-        elif action_id == "get_file":
+        elif action_id == "execute_program" or action_id == "get_file":
             ret_val = self._handle_send_command(param)
 
         elif action_id == "run_document":
