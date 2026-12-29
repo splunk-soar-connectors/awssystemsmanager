@@ -127,7 +127,9 @@ class AwsSystemsManagerConnector(BaseConnector):
             if input_str and self._python_version < 3:
                 input_str = UnicodeDammit(input_str).unicode_markup.encode("utf-8")
         except:
-            self.debug_print("Error occurred while handling python 2to3 compatibility for the input string")
+            self.debug_print(
+                "Error occurred while handling python 2to3 compatibility for the input string"
+            )
         return input_str
 
     def _handle_get_ec2_role(self):
@@ -140,7 +142,9 @@ class AwsSystemsManagerConnector(BaseConnector):
             try:
                 boto_func = getattr(self._client, method)
             except AttributeError:
-                return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None)
+                return RetVal(
+                    action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None
+                )
             try:
                 resp_json = boto_func(**kwargs)
                 if empty_payload:
@@ -149,13 +153,20 @@ class AwsSystemsManagerConnector(BaseConnector):
                 exception_message = self._handle_py_ver_compat_for_input_str(e.args[0]).strip()
                 if "BucketAlreadyExists" in exception_message:
                     return phantom.APP_SUCCESS, None
-                return RetVal(action_result.set_status(phantom.APP_ERROR, "boto3 call to SSM failed", exception_message), None)
+                return RetVal(
+                    action_result.set_status(
+                        phantom.APP_ERROR, "boto3 call to SSM failed", exception_message
+                    ),
+                    None,
+                )
         else:
             try:
                 paginator = self._client.get_paginator(method)
                 resp_json = paginator.paginate(**kwargs)
             except Exception as e:
-                return RetVal(action_result.set_status(phantom.APP_ERROR, "boto3 call to SSM failed", e), None)
+                return RetVal(
+                    action_result.set_status(phantom.APP_ERROR, "boto3 call to SSM failed", e), None
+                )
 
         return phantom.APP_SUCCESS, self._sanitize_data(resp_json)
 
@@ -187,12 +198,16 @@ class AwsSystemsManagerConnector(BaseConnector):
         try:
             boto_func = getattr(self._client, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None
+            )
 
         try:
             resp_json = boto_func(**kwargs)
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "boto3 call to S3 failed", e), None)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, "boto3 call to S3 failed", e), None
+            )
 
         return phantom.APP_SUCCESS, resp_json
 
@@ -212,7 +227,9 @@ class AwsSystemsManagerConnector(BaseConnector):
 
                 self.save_progress("Using temporary assume role credentials for action")
             except Exception as e:
-                return action_result.set_status(phantom.APP_ERROR, f"Failed to get temporary credentials: {e}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Failed to get temporary credentials: {e}"
+                )
 
         try:
             if self._access_key and self._secret_key:
@@ -229,7 +246,9 @@ class AwsSystemsManagerConnector(BaseConnector):
                 self.debug_print("Creating boto3 client without API keys")
                 self._client = client("ssm", region_name=self._region, config=boto_config)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Could not create boto3 client: {e}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Could not create boto3 client: {e}"
+            )
 
         return phantom.APP_SUCCESS
 
@@ -249,7 +268,9 @@ class AwsSystemsManagerConnector(BaseConnector):
 
                 self.save_progress("Using temporary assume role credentials for action")
             except Exception as e:
-                return action_result.set_status(phantom.APP_ERROR, f"Failed to get temporary credentials: {e}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Failed to get temporary credentials: {e}"
+                )
 
         try:
             if self._access_key and self._secret_key:
@@ -277,7 +298,9 @@ class AwsSystemsManagerConnector(BaseConnector):
     def _get_s3_bucket(self, action_result, output_s3_bucket_name, param):
         self._create_s3_client(action_result, param)
 
-        ret_val, _resp_json = self._make_boto_call(action_result, "get_bucket_accelerate_configuration", Bucket=output_s3_bucket_name)
+        ret_val, _resp_json = self._make_boto_call(
+            action_result, "get_bucket_accelerate_configuration", Bucket=output_s3_bucket_name
+        )
 
         return ret_val
 
@@ -291,18 +314,33 @@ class AwsSystemsManagerConnector(BaseConnector):
 
         # boto3 bug
         if location["LocationConstraint"] == "us-east-1":
-            ret_val, _resp_json = self._make_boto_call(action_result, "create_bucket", Bucket=output_s3_bucket_name)
+            ret_val, _resp_json = self._make_boto_call(
+                action_result, "create_bucket", Bucket=output_s3_bucket_name
+            )
         else:
             ret_val, _resp_json = self._make_boto_call(
-                action_result, "create_bucket", Bucket=output_s3_bucket_name, CreateBucketConfiguration=location
+                action_result,
+                "create_bucket",
+                Bucket=output_s3_bucket_name,
+                CreateBucketConfiguration=location,
             )
 
         return ret_val, output_s3_bucket_name
 
-    def _get_s3_object(self, action_result, output_s3_bucket_name, output_s3_object_key, save_output_to_vault, file_name, param):
+    def _get_s3_object(
+        self,
+        action_result,
+        output_s3_bucket_name,
+        output_s3_object_key,
+        save_output_to_vault,
+        file_name,
+        param,
+    ):
         self._create_s3_client(action_result, param)
 
-        ret_val, resp_json = self._make_s3_boto_call(action_result, "get_object", Bucket=output_s3_bucket_name, Key=output_s3_object_key)
+        ret_val, resp_json = self._make_s3_boto_call(
+            action_result, "get_object", Bucket=output_s3_bucket_name, Key=output_s3_object_key
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
@@ -313,7 +351,9 @@ class AwsSystemsManagerConnector(BaseConnector):
             if file_name:
                 file_data = base64.b64decode(file_data)
         except:
-            return action_result.set_status(phantom.APP_ERROR, "Could not retrieve object body from boto response")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Could not retrieve object body from boto response"
+            )
 
         result_json = {}
 
@@ -337,7 +377,9 @@ class AwsSystemsManagerConnector(BaseConnector):
                 # This conditional means 'get file' action has been called. This updates the correct filename that is written into the vault
                 if file_name:
                     success, message, vault_id = ph_rules.vault_add(
-                        file_location=file_path, container=self.get_container_id(), file_name=file_name
+                        file_location=file_path,
+                        container=self.get_container_id(),
+                        file_name=file_name,
                     )
                     result_json["filename"] = file_name
                     # We do not need to return output for 'get file' action
@@ -346,14 +388,18 @@ class AwsSystemsManagerConnector(BaseConnector):
                 # as either 'stdout' or 'stderr' into the vault
                 else:
                     success, message, vault_id = ph_rules.vault_add(
-                        file_location=file_path, container=self.get_container_id(), file_name=os.path.basename(output_s3_object_key)
+                        file_location=file_path,
+                        container=self.get_container_id(),
+                        file_name=os.path.basename(output_s3_object_key),
                     )
                     result_json["filename"] = os.path.basename(output_s3_object_key)
             except Exception as e:
                 return action_result.set_status(phantom.APP_ERROR, f"Could not file to vault: {e}")
 
             if not success:
-                return action_result.set_status(phantom.APP_ERROR, f"Could not save file to vault: {message}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Could not save file to vault: {message}"
+                )
             result_json["vault_id"] = vault_id
             action_result.set_summary({"created_vault_id": vault_id})
 
@@ -362,7 +408,9 @@ class AwsSystemsManagerConnector(BaseConnector):
 
     def _handle_test_connectivity(self, param):
         # Add an action result object to self (BaseConnector) to represent the action for this param
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         self.save_progress("Querying AWS to check credentials")
 
@@ -380,20 +428,31 @@ class AwsSystemsManagerConnector(BaseConnector):
         self.save_progress("Test Connectivity Passed")
         return action_result.set_status(phantom.APP_SUCCESS)
 
-    def _wait_for_command_invocation(self, action_result, command_id, instance_id, timeout_seconds=None):
+    def _wait_for_command_invocation(
+        self, action_result, command_id, instance_id, timeout_seconds=None
+    ):
         poll_timeout = timeout_seconds or SSM_COMMAND_POLL_DEFAULT_TIMEOUT_SECONDS
-        poll_timeout = min(poll_timeout + SSM_COMMAND_POLL_GRACE_SECONDS, SSM_COMMAND_POLL_MAX_TIMEOUT_SECONDS)
+        poll_timeout = min(
+            poll_timeout + SSM_COMMAND_POLL_GRACE_SECONDS, SSM_COMMAND_POLL_MAX_TIMEOUT_SECONDS
+        )
         deadline = time.monotonic() + poll_timeout
 
         while time.monotonic() < deadline:
             try:
-                response = self._client.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
+                response = self._client.get_command_invocation(
+                    CommandId=command_id, InstanceId=instance_id
+                )
             except Exception as e:
                 error_code = getattr(e, "response", {}).get("Error", {}).get("Code")
                 if error_code == "InvocationDoesNotExist":
                     time.sleep(SSM_COMMAND_POLL_INTERVAL_SECONDS)
                     continue
-                return RetVal(action_result.set_status(phantom.APP_ERROR, f"Failed to get command invocation status: {e}"), None)
+                return RetVal(
+                    action_result.set_status(
+                        phantom.APP_ERROR, f"Failed to get command invocation status: {e}"
+                    ),
+                    None,
+                )
 
             invocation = self._sanitize_data(response)
             status = invocation.get("Status")
@@ -402,13 +461,20 @@ class AwsSystemsManagerConnector(BaseConnector):
 
             time.sleep(SSM_COMMAND_POLL_INTERVAL_SECONDS)
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, "Timed out waiting for the SSM command invocation to finish"), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, "Timed out waiting for the SSM command invocation to finish"
+            ),
+            None,
+        )
 
     def _handle_send_command(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         # Add an action result object to self (BaseConnector) to represent the action for this param
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
         instance_id = param["instance_id"]
         platform_type = param["platform_type"]
         if platform_type == "Windows":
@@ -443,7 +509,9 @@ class AwsSystemsManagerConnector(BaseConnector):
 
         # Create S3 bucket to store command output if it does not already exist
         if self._get_s3_bucket(action_result, output_s3_bucket_name, param) is False:
-            ret_val, output_s3_bucket_name = self._create_s3_bucket(action_result, output_s3_bucket_name, param)
+            ret_val, output_s3_bucket_name = self._create_s3_bucket(
+                action_result, output_s3_bucket_name, param
+            )
             if ret_val is False:
                 return action_result.set_status(phantom.APP_ERROR, "Failed to create S3 bucket")
 
@@ -477,25 +545,35 @@ class AwsSystemsManagerConnector(BaseConnector):
         command_id = response["Command"]["CommandId"]
         output_s3_object_key = command_id + "/" + instance_id + "/" + object_path
 
-        ret_val, invocation = self._wait_for_command_invocation(action_result, command_id, instance_id, timeout_seconds)
+        ret_val, invocation = self._wait_for_command_invocation(
+            action_result, command_id, instance_id, timeout_seconds
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         result_json["CommandInvocation"] = invocation
-        command_succeeded = invocation.get("Status") == "Success" and invocation.get("ResponseCode") == 0
+        command_succeeded = (
+            invocation.get("Status") == "Success" and invocation.get("ResponseCode") == 0
+        )
         if not command_succeeded:
             output_s3_object_key = output_s3_object_key.replace("stdout", "stderr")
 
         try:
             ret_val, resp_json = self._get_s3_object(
-                action_result, output_s3_bucket_name, output_s3_object_key, save_output_to_vault, file_name, param
+                action_result,
+                output_s3_bucket_name,
+                output_s3_object_key,
+                save_output_to_vault,
+                file_name,
+                param,
             )
         except Exception:
             # Look for stderr file if stdout file was not found. If this is get_file action, then action fails with a no file found message.
             try:
                 if self.get_action_identifier() == "get_file" and command_succeeded:
                     return action_result.set_status(
-                        phantom.APP_ERROR, f"{file_path}: No such file found. Please check full file path (include filename)"
+                        phantom.APP_ERROR,
+                        f"{file_path}: No such file found. Please check full file path (include filename)",
                     )
                 if not command_succeeded:
                     return action_result.set_status(
@@ -504,7 +582,12 @@ class AwsSystemsManagerConnector(BaseConnector):
                     )
                 output_s3_object_key = output_s3_object_key.replace("stdout", "stderr")
                 ret_val, resp_json = self._get_s3_object(
-                    action_result, output_s3_bucket_name, output_s3_object_key, save_output_to_vault, file_name, param
+                    action_result,
+                    output_s3_bucket_name,
+                    output_s3_object_key,
+                    save_output_to_vault,
+                    file_name,
+                    param,
                 )
             except Exception:
                 return action_result.set_status(phantom.APP_ERROR, "Failed to get S3 object")
@@ -542,7 +625,9 @@ class AwsSystemsManagerConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         # Add an action result object to self (BaseConnector) to represent the action for this param
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         output_s3_bucket_name = param.get("output_s3_bucket_name")
         output_s3_key_prefix = param.get("output_s3_key_prefix")
@@ -550,7 +635,9 @@ class AwsSystemsManagerConnector(BaseConnector):
         if output_s3_bucket_name:
             # Create S3 bucket to store command output if it does not already exist
             if self._get_s3_bucket(action_result, output_s3_bucket_name, param) is False:
-                ret_val, output_s3_bucket_name = self._create_s3_bucket(action_result, output_s3_bucket_name, param)
+                ret_val, output_s3_bucket_name = self._create_s3_bucket(
+                    action_result, output_s3_bucket_name, param
+                )
                 if ret_val is False:
                     return action_result.get_status()
 
@@ -567,7 +654,12 @@ class AwsSystemsManagerConnector(BaseConnector):
         try:
             parameters = json.loads(param["parameters"])
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid JSON for Parameters. Error: {e!s}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Invalid JSON for Parameters. Error: {e!s}"
+                ),
+                None,
+            )
         working_directory = param.get("working_directory")
         timeout_seconds = param.get("timeout_seconds")
         comment = param.get("comment")
@@ -609,7 +701,9 @@ class AwsSystemsManagerConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         # Add an action result object to self (BaseConnector) to represent the action for this param
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -623,11 +717,16 @@ class AwsSystemsManagerConnector(BaseConnector):
         page_count = 0
 
         if max_results is not None and max_results <= 0:
-            return action_result.set_status(phantom.APP_ERROR, "MaxResults parameter must be greater than 0")
+            return action_result.set_status(
+                phantom.APP_ERROR, "MaxResults parameter must be greater than 0"
+            )
 
         while True:
             if page_count >= SSM_MAX_PAGINATION_PAGES or total_commands >= SSM_MAX_PAGINATION_ITEMS:
-                return action_result.set_status(phantom.APP_ERROR, "List commands exceeded the connector pagination safety limit")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "List commands exceeded the connector pagination safety limit",
+                )
 
             remaining_items = SSM_MAX_PAGINATION_ITEMS - total_commands
             if max_results is not None:
@@ -653,9 +752,14 @@ class AwsSystemsManagerConnector(BaseConnector):
 
             commands = response.get("Commands")
             if not isinstance(commands, list):
-                return action_result.set_status(phantom.APP_ERROR, "List commands returned an invalid Commands page")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "List commands returned an invalid Commands page"
+                )
             if len(commands) > requested_items:
-                return action_result.set_status(phantom.APP_ERROR, "List commands returned more items than the connector requested")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "List commands returned more items than the connector requested",
+                )
 
             num_commands = len(commands)
             total_commands += num_commands
@@ -676,14 +780,18 @@ class AwsSystemsManagerConnector(BaseConnector):
                 return action_result.set_status(phantom.APP_SUCCESS)
 
             if next_token in seen_tokens:
-                return action_result.set_status(phantom.APP_ERROR, "List commands returned a repeated pagination token")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "List commands returned a repeated pagination token"
+                )
             seen_tokens.add(next_token)
 
     def _handle_list_documents(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         # Add an action result object to self (BaseConnector) to represent the action for this param
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -695,7 +803,9 @@ class AwsSystemsManagerConnector(BaseConnector):
         page_count = 0
 
         if max_results is not None and max_results <= 0:
-            return action_result.set_status(phantom.APP_ERROR, "MaxResults parameter must be greater than 0")
+            return action_result.set_status(
+                phantom.APP_ERROR, "MaxResults parameter must be greater than 0"
+            )
 
         while True:
             name = param.get("name")
@@ -703,7 +813,10 @@ class AwsSystemsManagerConnector(BaseConnector):
             platform_type = param.get("platform_type")
             document_type = param.get("document_type")
             if page_count >= SSM_MAX_PAGINATION_PAGES or num_documents >= SSM_MAX_PAGINATION_ITEMS:
-                return action_result.set_status(phantom.APP_ERROR, "List documents exceeded the connector pagination safety limit")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "List documents exceeded the connector pagination safety limit",
+                )
 
             remaining_items = SSM_MAX_PAGINATION_ITEMS - num_documents
             if max_results is not None:
@@ -743,9 +856,14 @@ class AwsSystemsManagerConnector(BaseConnector):
             next_token = response.get("NextToken")
             documents = response.get("DocumentIdentifiers")
             if not isinstance(documents, list):
-                return action_result.set_status(phantom.APP_ERROR, "List documents returned an invalid DocumentIdentifiers page")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "List documents returned an invalid DocumentIdentifiers page"
+                )
             if len(documents) > requested_items:
-                return action_result.set_status(phantom.APP_ERROR, "List documents returned more items than the connector requested")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "List documents returned more items than the connector requested",
+                )
             for document in documents:
                 action_result.add_data(document)
             num_documents += len(documents)
@@ -760,14 +878,18 @@ class AwsSystemsManagerConnector(BaseConnector):
                 return action_result.set_status(phantom.APP_SUCCESS)
 
             if next_token in seen_tokens:
-                return action_result.set_status(phantom.APP_ERROR, "List documents returned a repeated pagination token")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "List documents returned a repeated pagination token"
+                )
             seen_tokens.add(next_token)
 
     def _handle_get_parameter(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         # Add an action result object to self (BaseConnector) to represent the action for this param
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -775,7 +897,11 @@ class AwsSystemsManagerConnector(BaseConnector):
         name = param["name"]
         with_decryption = param.get("with_decryption", False)
 
-        self.debug_print("Making get_parameter call {} decryption".format("with" if with_decryption else "without"))
+        self.debug_print(
+            "Making get_parameter call {} decryption".format(
+                "with" if with_decryption else "without"
+            )
+        )
 
         args = {"Name": name, "WithDecryption": with_decryption}
 
@@ -798,7 +924,9 @@ class AwsSystemsManagerConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         # Add an action result object to self (BaseConnector) to represent the action for this param
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -841,7 +969,9 @@ class AwsSystemsManagerConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         # Add an action result object to self (BaseConnector) to represent the action for this param
-        action_result = self.add_action_result(ActionResult(self._sanitize_action_parameters(param)))
+        action_result = self.add_action_result(
+            ActionResult(self._sanitize_action_parameters(param))
+        )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -852,16 +982,23 @@ class AwsSystemsManagerConnector(BaseConnector):
         args = {"InstanceInformationFilterList": instance_information_filter_list}
 
         # make rest call
-        ret_val, response = self._make_boto_call(action_result, "describe_instance_information", **args)
+        ret_val, response = self._make_boto_call(
+            action_result, "describe_instance_information", **args
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        self.debug_print("Found {} instances in describe_instance response".format(len(response["InstanceInformationList"])))
+        self.debug_print(
+            "Found {} instances in describe_instance response".format(
+                len(response["InstanceInformationList"])
+            )
+        )
 
         if len(response["InstanceInformationList"]) == 0:
             return action_result.set_status(
-                phantom.APP_ERROR, "No SSM instance found. Please check if instance is assigned to a System Manager IAM role."
+                phantom.APP_ERROR,
+                "No SSM instance found. Please check if instance is assigned to a System Manager IAM role.",
             )
 
         # Add the response into the data section
@@ -919,7 +1056,10 @@ class AwsSystemsManagerConnector(BaseConnector):
         try:
             self._python_version = int(sys.version_info[0])
         except:
-            return self.set_status(phantom.APP_ERROR, "Error occurred while getting the Phantom server's Python major version.")
+            return self.set_status(
+                phantom.APP_ERROR,
+                "Error occurred while getting the Phantom server's Python major version.",
+            )
 
         # get the asset config
         config = self.get_config()
@@ -970,7 +1110,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -1002,7 +1144,13 @@ if __name__ == "__main__":
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=DEFAULT_REQUEST_TIMEOUT)
+            r2 = requests.post(
+                login_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=DEFAULT_REQUEST_TIMEOUT,
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print(f"Unable to get session id from the platform. Error: {e!s}")
