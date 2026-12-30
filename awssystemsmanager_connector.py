@@ -38,7 +38,7 @@ from phantom.base_connector import BaseConnector
 from phantom.vault import Vault
 
 # Usage of the consts file is recommended
-from awssystemsmanager_consts import *
+import awssystemsmanager_consts as consts
 
 
 class RetVal(tuple):
@@ -307,7 +307,7 @@ class AwsSystemsManagerConnector(BaseConnector):
     def _create_s3_bucket(self, action_result, output_s3_bucket_name, param):
         self._create_s3_client(action_result, param)
 
-        location = {"LocationConstraint": SSM_REGION_DICT[self.get_config()["region"]]}
+        location = {"LocationConstraint": consts.SSM_REGION_DICT[self.get_config()["region"]]}
 
         if not output_s3_bucket_name:
             output_s3_bucket_name = self._default_s3_bucket
@@ -431,9 +431,10 @@ class AwsSystemsManagerConnector(BaseConnector):
     def _wait_for_command_invocation(
         self, action_result, command_id, instance_id, timeout_seconds=None
     ):
-        poll_timeout = timeout_seconds or SSM_COMMAND_POLL_DEFAULT_TIMEOUT_SECONDS
+        poll_timeout = timeout_seconds or consts.SSM_COMMAND_POLL_DEFAULT_TIMEOUT_SECONDS
         poll_timeout = min(
-            poll_timeout + SSM_COMMAND_POLL_GRACE_SECONDS, SSM_COMMAND_POLL_MAX_TIMEOUT_SECONDS
+            poll_timeout + consts.SSM_COMMAND_POLL_GRACE_SECONDS,
+            consts.SSM_COMMAND_POLL_MAX_TIMEOUT_SECONDS,
         )
         deadline = time.monotonic() + poll_timeout
 
@@ -445,7 +446,7 @@ class AwsSystemsManagerConnector(BaseConnector):
             except Exception as e:
                 error_code = getattr(e, "response", {}).get("Error", {}).get("Code")
                 if error_code == "InvocationDoesNotExist":
-                    time.sleep(SSM_COMMAND_POLL_INTERVAL_SECONDS)
+                    time.sleep(consts.SSM_COMMAND_POLL_INTERVAL_SECONDS)
                     continue
                 return RetVal(
                     action_result.set_status(
@@ -459,7 +460,7 @@ class AwsSystemsManagerConnector(BaseConnector):
             if status in {"Success", "Cancelled", "TimedOut", "Failed"}:
                 return phantom.APP_SUCCESS, invocation
 
-            time.sleep(SSM_COMMAND_POLL_INTERVAL_SECONDS)
+            time.sleep(consts.SSM_COMMAND_POLL_INTERVAL_SECONDS)
 
         return RetVal(
             action_result.set_status(
@@ -478,12 +479,12 @@ class AwsSystemsManagerConnector(BaseConnector):
         instance_id = param["instance_id"]
         platform_type = param["platform_type"]
         if platform_type == "Windows":
-            document_name = POWERSHELL_DOCUMENT
-            document_hash = POWERSHELL_DOC_HASH
+            document_name = consts.POWERSHELL_DOCUMENT
+            document_hash = consts.POWERSHELL_DOC_HASH
             object_path = "awsrunPowerShellScript/0.awsrunPowerShellScript/stdout"
         else:
-            document_name = LINUX_DOCUMENT
-            document_hash = LINUX_DOC_HASH
+            document_name = consts.LINUX_DOCUMENT
+            document_hash = consts.LINUX_DOC_HASH
             object_path = "awsrunShellScript/0.awsrunShellScript/stdout"
         # If running get_file, 'cat' the file into an S3 bucket
         if self.get_action_identifier() == "get_file":
@@ -724,13 +725,16 @@ class AwsSystemsManagerConnector(BaseConnector):
             )
 
         while True:
-            if page_count >= SSM_MAX_PAGINATION_PAGES or total_commands >= SSM_MAX_PAGINATION_ITEMS:
+            if (
+                page_count >= consts.SSM_MAX_PAGINATION_PAGES
+                or total_commands >= consts.SSM_MAX_PAGINATION_ITEMS
+            ):
                 return action_result.set_status(
                     phantom.APP_ERROR,
                     "List commands exceeded the connector pagination safety limit",
                 )
 
-            remaining_items = SSM_MAX_PAGINATION_ITEMS - total_commands
+            remaining_items = consts.SSM_MAX_PAGINATION_ITEMS - total_commands
             if max_results is not None:
                 remaining_items = min(remaining_items, max_results - total_commands)
 
@@ -814,13 +818,16 @@ class AwsSystemsManagerConnector(BaseConnector):
             owner = param.get("owner")
             platform_type = param.get("platform_type")
             document_type = param.get("document_type")
-            if page_count >= SSM_MAX_PAGINATION_PAGES or num_documents >= SSM_MAX_PAGINATION_ITEMS:
+            if (
+                page_count >= consts.SSM_MAX_PAGINATION_PAGES
+                or num_documents >= consts.SSM_MAX_PAGINATION_ITEMS
+            ):
                 return action_result.set_status(
                     phantom.APP_ERROR,
                     "List documents exceeded the connector pagination safety limit",
                 )
 
-            remaining_items = SSM_MAX_PAGINATION_ITEMS - num_documents
+            remaining_items = consts.SSM_MAX_PAGINATION_ITEMS - num_documents
             if max_results is not None:
                 remaining_items = min(remaining_items, max_results - num_documents)
 
@@ -1063,8 +1070,8 @@ class AwsSystemsManagerConnector(BaseConnector):
         # get the asset config
         config = self.get_config()
 
-        self._default_s3_bucket = config.get(SSM_JSON_DEFAULT_S3_BUCKET)
-        self._region = SSM_REGION_DICT.get(config[SSM_JSON_REGION])
+        self._default_s3_bucket = config.get(consts.SSM_JSON_DEFAULT_S3_BUCKET)
+        self._region = consts.SSM_REGION_DICT.get(config[consts.SSM_JSON_REGION])
 
         self._proxy = {}
         env_vars = config.get("_reserved_environment_variables", {})
@@ -1083,11 +1090,11 @@ class AwsSystemsManagerConnector(BaseConnector):
 
             return phantom.APP_SUCCESS
 
-        self._access_key = config.get(SSM_JSON_ACCESS_KEY)
-        self._secret_key = config.get(SSM_JSON_SECRET_KEY)
+        self._access_key = config.get(consts.SSM_JSON_ACCESS_KEY)
+        self._secret_key = config.get(consts.SSM_JSON_SECRET_KEY)
 
         if not (self._access_key and self._secret_key):
-            return self.set_status(phantom.APP_ERROR, SSM_JSON_BAD_ASSET_CONFIG_MSG)
+            return self.set_status(phantom.APP_ERROR, consts.SSM_JSON_BAD_ASSET_CONFIG_MSG)
 
         return phantom.APP_SUCCESS
 
@@ -1130,7 +1137,7 @@ if __name__ == "__main__":
         login_url = BaseConnector._get_phantom_base_url() + "login"
         try:
             print("Accessing the Login page")
-            r = requests.get(login_url, verify=verify, timeout=DEFAULT_REQUEST_TIMEOUT)
+            r = requests.get(login_url, verify=verify, timeout=consts.DEFAULT_REQUEST_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -1148,7 +1155,7 @@ if __name__ == "__main__":
                 verify=verify,
                 data=data,
                 headers=headers,
-                timeout=DEFAULT_REQUEST_TIMEOUT,
+                timeout=consts.DEFAULT_REQUEST_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
