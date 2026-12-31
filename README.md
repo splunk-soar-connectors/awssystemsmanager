@@ -1,7 +1,7 @@
 # AWS Systems Manager
 
 Publisher: Splunk <br>
-Connector Version: 2.3.7 <br>
+Connector Version: 2.3.8 <br>
 Product Vendor: AWS <br>
 Product Name: Systems Manager <br>
 Minimum Product Version: 7.0.0
