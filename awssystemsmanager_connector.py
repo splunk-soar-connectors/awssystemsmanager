@@ -650,10 +650,7 @@ class AwsSystemsManagerConnector(BaseConnector):
         instance_id = param["instance_id"]
         document_name = param["document_name"]
         document_hash = param["document_hash"]
-        if phantom.is_sha1(document_hash):
-            document_hash_type = "Sha1"
-        else:
-            document_hash_type = "Sha256"
+        document_hash_type = "Sha1" if phantom.is_sha1(document_hash) else "Sha256"
         try:
             parameters = json.loads(param["parameters"])
         except Exception as e:
