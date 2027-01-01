@@ -82,7 +82,7 @@ class AwsSystemsManagerConnector(BaseConnector):
         try:
             json.dumps(cur_obj)
             return cur_obj
-        except:
+        except BaseException:
             pass
 
         if isinstance(cur_obj, dict):
@@ -126,7 +126,7 @@ class AwsSystemsManagerConnector(BaseConnector):
         try:
             if input_str and self._python_version < 3:
                 input_str = UnicodeDammit(input_str).unicode_markup.encode("utf-8")
-        except:
+        except BaseException:
             self.debug_print(
                 "Error occurred while handling python 2to3 compatibility for the input string"
             )
@@ -174,7 +174,7 @@ class AwsSystemsManagerConnector(BaseConnector):
         try:
             json.dumps(cur_obj)
             return cur_obj
-        except:
+        except BaseException:
             pass
 
         if isinstance(cur_obj, dict):
@@ -350,7 +350,7 @@ class AwsSystemsManagerConnector(BaseConnector):
             # This conditional means 'get file' action has been called. Decodes the base64 string written by 'send command'
             if file_name:
                 file_data = base64.b64decode(file_data)
-        except:
+        except BaseException:
             return action_result.set_status(
                 phantom.APP_ERROR, "Could not retrieve object body from boto response"
             )
@@ -1058,7 +1058,7 @@ class AwsSystemsManagerConnector(BaseConnector):
         # Fetching the Python major version
         try:
             self._python_version = int(sys.version_info[0])
-        except:
+        except BaseException:
             return self.set_status(
                 phantom.APP_ERROR,
                 "Error occurred while getting the Phantom server's Python major version.",
