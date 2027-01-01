@@ -1,4 +1,4 @@
-# File: awssystemsmanager_consts.py
+# This source file is awssystemsmanager_consts.py.
 #
 # Copyright (c) 2019-2026 Splunk Inc.
 #
